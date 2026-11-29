@@ -33,3 +33,7 @@ node_modules/
 # Build
 dist/
 build/
+
+# Runtime data
+backend/uploads/
+backend/vector_store/

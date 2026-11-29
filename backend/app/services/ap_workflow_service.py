@@ -1,7 +1,10 @@
+
 from sqlalchemy.orm import Session
 
 from app.database.models.document import Document
-from app.services.invoice_extraction_service import extract_invoice_fields
+from app.services.invoice_intelligence_agent import (
+    invoice_intelligence_agent,
+)
 from app.services.invoice_matching_service import verify_invoice
 from app.services.exception_explanation_service import (
     explain_invoice_exception,
@@ -22,8 +25,12 @@ def process_invoice(document_id: int, db: Session):
     if not document.extracted_text:
         raise ValueError("Document has no extracted text")
 
-    # Step 1: Extract invoice fields
-    invoice_data = extract_invoice_fields(document.extracted_text)
+    # Step 1: Run Invoice Intelligence Agent
+    agent_result = invoice_intelligence_agent.run(
+        document.extracted_text
+    )
+
+    invoice_data = agent_result["invoice_data"]
 
     # Step 2: Persist extracted invoice data
     document.invoice_data = invoice_data
@@ -44,6 +51,7 @@ def process_invoice(document_id: int, db: Session):
         "document_id": document.id,
         "filename": document.original_filename,
         "invoice_data": invoice_data,
+        "invoice_intelligence": agent_result,
         **verification_result,
         "exception_explanation": explanation,
     }
